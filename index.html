@@ -49,19 +49,22 @@ input[type=color]{min-height:44px;width:100%;padding:2px;border:1px solid var(--
 .status{min-height:1.5em;margin:0 0 8px;font-size:.9rem;color:var(--mute)}
 .status.err{color:var(--err);font-weight:600}
 #tiers{border:2px solid var(--line);border-radius:4px;overflow:hidden;background:var(--panel)}
-.tier{display:grid;grid-template-columns:var(--lw) 1fr;min-height:var(--s);border-bottom:2px solid var(--line)}
+.tier{display:grid;grid-template-columns:var(--lw) minmax(0,1fr) auto;min-height:var(--s);border-bottom:2px solid var(--line)}
 .tier:last-child{border-bottom:0}
 .lab{display:flex;align-items:center;justify-content:center;min-height:var(--s);padding:6px;border:0;border-radius:0;font:800 1.5rem/1.1 inherit;font-family:inherit;text-align:center;word-break:break-word}
 .lab:hover{filter:brightness(.93)}
 .lab:active{filter:brightness(.85)}
 .lab:focus-visible,.item:focus-visible{outline:3px solid var(--accent);outline-offset:-3px;box-shadow:inset 0 0 0 6px #fff}
+.tier-controls{display:flex;align-items:center;justify-content:center;gap:4px;padding:6px;background:var(--panel);border-left:1px solid var(--line)}
+.tier-controls .tier-color{width:44px;height:44px;min-height:44px;padding:3px;border:1px solid var(--line);border-radius:6px;background:var(--panel)}
+.tier-controls .tier-move{width:44px;height:44px;min-width:44px;padding:0;font-size:1rem}
 .zone{display:flex;flex-wrap:wrap;align-content:flex-start;min-height:var(--s);background:var(--cell);transition:background .12s}
 .zone.over{background:color-mix(in srgb,var(--accent) 24%,var(--cell))}
 .tier .zone:empty::before{content:"Seret gambar ke sini";align-self:center;padding:0 14px;color:var(--mute);font-size:.85rem}
 #pool{min-height:calc(var(--s) + 8px);padding:4px;gap:4px;border:2px dashed var(--line);border-radius:4px;background:var(--panel)}
 #pool:empty::before{content:attr(data-empty);align-self:center;padding:22px 12px;color:var(--mute);font-size:.95rem}
 .item{position:relative;display:block;width:var(--s);height:var(--s);flex:none;padding:0;border:0;border-radius:0;background:#000;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
-.item img{display:block;width:100%;height:100%;object-fit:cover;pointer-events:none;aspect-ratio:1}
+.item img{display:block;width:100%;height:100%;object-fit:cover;object-position:var(--item-pos-x,50%) var(--item-pos-y,50%);transform:translate(var(--item-pan-x,0%),var(--item-pan-y,0%)) scale(var(--item-zoom,1));transform-origin:center;pointer-events:none;aspect-ratio:1}
 .item:hover{outline:2px solid var(--accent);outline-offset:-2px}
 .item:active{filter:brightness(.85)}
 .item.dragging{opacity:.25}
@@ -75,7 +78,12 @@ body.dragging,body.dragging *{cursor:grabbing!important}
 dialog{width:min(92vw,400px);padding:20px;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--ink);box-shadow:0 12px 32px rgba(0,0,0,.35)}
 dialog::backdrop{background:rgba(0,0,0,.55)}
 dialog h2{margin:0 0 14px;color:var(--ink);font-size:1.15rem;font-weight:800}
-.prev{display:block;width:96px;height:96px;margin:0 0 14px;object-fit:cover;background:#000}
+.crop-editor{position:relative;width:min(280px,100%);height:280px;margin:0 0 14px;overflow:hidden;border:1px solid var(--line);border-radius:8px;background:#000;touch-action:none;cursor:grab;user-select:none}
+.crop-editor.dragging{cursor:grabbing}
+.crop-editor img{display:block;width:100%;height:100%;object-fit:cover;object-position:center;pointer-events:none;transform:translate(var(--crop-pan-x,0%),var(--crop-pan-y,0%)) scale(var(--crop-zoom,1));transform-origin:center}
+.crop-zoom{display:grid;grid-template-columns:auto 1fr 44px;gap:8px;align-items:center;margin:0 0 12px;font-size:.85rem}
+.crop-zoom input[type=range]{width:100%;min-height:44px}
+.crop-zoom output{text-align:right;font-weight:700}
 .acts{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;margin-top:6px}
 .acts .danger{margin-right:auto}
 .pair{display:flex;gap:8px;margin-bottom:12px}
@@ -85,6 +93,9 @@ dialog h2{margin:0 0 14px;color:var(--ink);font-size:1.15rem;font-weight:800}
   :root{--s:68px;--lw:58px}
   .lab{font-size:1.05rem;padding:3px}
   .cap{font-size:.6rem}
+  .tier-controls{flex-direction:column;padding:4px}
+  .tier-controls .tier-color{width:40px;height:40px;min-height:40px}
+  .tier-controls .tier-move{width:40px;height:40px;min-width:40px}
 }
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
@@ -118,13 +129,21 @@ dialog h2{margin:0 0 14px;color:var(--ink);font-size:1.15rem;font-weight:800}
 </main>
 
 <footer>
-  <p class="hint">Seret gambar ke baris mana pun untuk mengurutkan. Ketuk gambar untuk memberi label, memindahkan lewat daftar, atau menghapus. Ketuk nama baris untuk mengganti nama, warna, atau urutannya. Gambar hanya ada di browser ini dan hilang saat halaman ditutup, kecuali Anda menyimpannya lewat Ekspor project.</p>
+  <p class="hint">Seret gambar ke baris mana pun untuk mengurutkan. Ketuk gambar untuk memberi label, crop, zoom, memindahkan lewat daftar, atau menghapus. Ketuk nama baris untuk mengganti nama, warna, atau urutannya. Gambar hanya ada di browser ini dan hilang saat halaman ditutup, kecuali Anda menyimpannya lewat Ekspor project.</p>
 </footer>
 
 <dialog id="itemDlg" aria-labelledby="itemH">
   <form method="dialog" id="itemForm">
-    <h2 id="itemH">Pengaturan gambar</h2>
-    <img id="itemPrev" class="prev" alt="" width="96" height="96">
+    <h2 id="itemH">Crop gambar</h2>
+    <div id="itemCrop" class="crop-editor" aria-label="Editor crop gambar">
+      <img id="itemPrev" alt="" draggable="false">
+    </div>
+    <label class="crop-zoom" for="itemZoom">
+      <span>Zoom</span>
+      <input id="itemZoom" type="range" min="100" max="300" step="1" value="100">
+      <output id="itemZoomOut" for="itemZoom">100%</output>
+    </label>
+    <button type="button" id="itemCropReset" class="btn" style="margin:0 0 12px">Reset crop</button>
     <label class="f">Label gambar<input id="itemCap" type="text" maxlength="80" autocomplete="off"></label>
     <label class="f">Pindahkan ke<select id="itemMove"></select></label>
     <div class="acts">
@@ -185,12 +204,24 @@ function setTier(t, name, color){
   b.textContent = name || '(kosong)';
   b.style.background = color; b.style.color = textOn(color);
   b.setAttribute('aria-label', 'Pengaturan baris ' + (name || 'tanpa nama'));
+  const colorInput = t.querySelector('.tier-color');
+  if (colorInput) colorInput.value = color;
+}
+function syncTierControls(t){
+  if (!t) return;
+  t.querySelector('.tier-up').disabled = !t.previousElementSibling;
+  t.querySelector('.tier-down').disabled = !t.nextElementSibling;
+}
+function syncAllTierControls(){
+  tiersEl.querySelectorAll('.tier').forEach(syncTierControls);
 }
 function makeTier(name, color){
   const t = document.createElement('div');
   t.className = 'tier';
-  t.innerHTML = '<button type="button" class="lab"></button><div class="zone"></div>';
+  t.innerHTML = '<button type="button" class="lab"></button><div class="zone"></div><div class="tier-controls"><input class="tier-color" type="color" aria-label="Ganti warna baris"><button type="button" class="btn tier-move tier-up" aria-label="Naikkan baris" title="Naikkan baris">▲</button><button type="button" class="btn tier-move tier-down" aria-label="Turunkan baris" title="Turunkan baris">▼</button></div>';
   setTier(t, name, color);
+  t.querySelector('.tier-color').value = color;
+  syncTierControls(t);
   return t;
 }
 function setCap(it, c){
@@ -198,13 +229,33 @@ function setCap(it, c){
   it.dataset.cap = c;
   it.setAttribute('aria-label', c ? 'Gambar ' + c + ', buka pengaturan' : 'Gambar tanpa label, buka pengaturan');
 }
-function makeItem(src, caption){
+function setItemView(it, fit, position, zoom, panX, panY){
+  fit = 'cover';
+  position = typeof position === 'string' && /^\d+(?:\.\d+)?%\s+\d+(?:\.\d+)?%$/.test(position) ? position : '50% 50%';
+  zoom = Math.max(1, Math.min(3, Number(zoom) || 1));
+  panX = Math.max(-50, Math.min(50, Number(panX) || 0));
+  panY = Math.max(-50, Math.min(50, Number(panY) || 0));
+  it.dataset.fit = fit;
+  it.dataset.position = position;
+  it.dataset.zoom = String(zoom);
+  it.dataset.panX = String(panX);
+  it.dataset.panY = String(panY);
+  const pos = position.split(/\s+/);
+  it.style.setProperty('--item-fit', fit);
+  it.style.setProperty('--item-pos-x', pos[0]);
+  it.style.setProperty('--item-pos-y', pos[1]);
+  it.style.setProperty('--item-zoom', zoom);
+  it.style.setProperty('--item-pan-x', panX + '%');
+  it.style.setProperty('--item-pan-y', panY + '%');
+}
+function makeItem(src, caption, fit, position, zoom, panX, panY){
   const it = document.createElement('button');
   it.type = 'button'; it.className = 'item';
   it.innerHTML = '<img alt="" width="88" height="88" draggable="false"><span class="cap"></span>';
   it.querySelector('img').addEventListener('error', () => it.classList.add('broken'));
   it.querySelector('img').src = src;
   setCap(it, caption || '');
+  setItemView(it, fit, position, zoom, panX, panY);
   return it;
 }
 function removeItem(it){
@@ -262,10 +313,53 @@ paintTheme();
 /* ---------- Dialog gambar ---------- */
 const itemDlg = $('itemDlg'), tierDlg = $('tierDlg');
 let curItem = null, curTier = null, zones = [];
+let cropZoom = 1, cropPanX = 0, cropPanY = 0, cropDrag = null;
+function updateCropPreview(){
+  const editor = $('itemCrop');
+  editor.style.setProperty('--crop-zoom', cropZoom);
+  editor.style.setProperty('--crop-pan-x', cropPanX + '%');
+  editor.style.setProperty('--crop-pan-y', cropPanY + '%');
+  $('itemZoomOut').value = Math.round(cropZoom * 100) + '%';
+}
+$('itemZoom').addEventListener('input', e => {
+  cropZoom = Number(e.target.value) / 100;
+  updateCropPreview();
+});
+$('itemCropReset').addEventListener('click', () => {
+  cropZoom = 1; cropPanX = 0; cropPanY = 0;
+  $('itemZoom').value = '100';
+  updateCropPreview();
+});
+$('itemCrop').addEventListener('pointerdown', e => {
+  if (e.button > 0) return;
+  cropDrag = {id:e.pointerId, x:e.clientX, y:e.clientY, panX:cropPanX, panY:cropPanY};
+  $('itemCrop').classList.add('dragging');
+  $('itemCrop').setPointerCapture(e.pointerId);
+});
+$('itemCrop').addEventListener('pointermove', e => {
+  if (!cropDrag || e.pointerId !== cropDrag.id) return;
+  const r = $('itemCrop').getBoundingClientRect();
+  cropPanX = Math.max(-50, Math.min(50, cropDrag.panX + (e.clientX-cropDrag.x)/r.width*100));
+  cropPanY = Math.max(-50, Math.min(50, cropDrag.panY + (e.clientY-cropDrag.y)/r.height*100));
+  updateCropPreview();
+  e.preventDefault();
+});
+function endCropDrag(){
+  cropDrag = null;
+  $('itemCrop').classList.remove('dragging');
+}
+$('itemCrop').addEventListener('pointerup', endCropDrag);
+$('itemCrop').addEventListener('pointercancel', endCropDrag);
 function openItem(it){
   curItem = it;
   $('itemPrev').src = it.querySelector('img').src;
   $('itemCap').value = it.dataset.cap || '';
+  cropZoom = Math.max(1, Math.min(3, Number(it.dataset.zoom) || 1));
+  cropPanX = Math.max(-50, Math.min(50, Number(it.dataset.panX) || 0));
+  cropPanY = Math.max(-50, Math.min(50, Number(it.dataset.panY) || 0));
+  $('itemZoom').value = String(Math.round(cropZoom * 100));
+  $('itemZoomOut').value = Math.round(cropZoom * 100) + '%';
+  updateCropPreview();
   const sel = $('itemMove'); sel.replaceChildren();
   zones = [...tiersEl.children].map(t => [t.querySelector('.zone'), 'Baris ' + (t.dataset.name || '(kosong)')]);
   zones.push([pool, 'Belum diurutkan']);
@@ -281,6 +375,7 @@ function openItem(it){
 itemDlg.addEventListener('close', () => {
   if (itemDlg.returnValue !== 'ok' || !curItem) return;
   setCap(curItem, $('itemCap').value.trim());
+  setItemView(curItem, 'cover', '50% 50%', cropZoom, cropPanX, cropPanY);
   const z = zones[+$('itemMove').value][0];
   if (z && z !== curItem.parentElement) z.append(curItem);
 });
@@ -305,15 +400,34 @@ tierDlg.addEventListener('close', () => {
   setTier(curTier, $('tierName').value.trim().slice(0, 40), $('tierColor').value);
 });
 $('tierCancel').addEventListener('click', () => tierDlg.close('cancel'));
-$('tierUp').addEventListener('click', () => { const p = curTier.previousElementSibling; if (p) tiersEl.insertBefore(curTier, p); syncTierMove(); });
-$('tierDown').addEventListener('click', () => { const n = curTier.nextElementSibling; if (n) tiersEl.insertBefore(n, curTier); syncTierMove(); });
+$('tierUp').addEventListener('click', () => { const p = curTier.previousElementSibling; if (p) tiersEl.insertBefore(curTier, p); syncTierMove(); syncAllTierControls(); });
+$('tierDown').addEventListener('click', () => { const n = curTier.nextElementSibling; if (n) tiersEl.insertBefore(n, curTier); syncTierMove(); syncAllTierControls(); });
 $('tierDel').addEventListener('click', () => {
   curTier.querySelectorAll('.item').forEach(i => pool.append(i));
   curTier.remove(); curTier = null;
   tierDlg.close('del');
+  syncAllTierControls();
   say('Baris dihapus. Gambarnya kembali ke daftar belum diurutkan.');
 });
 tiersEl.addEventListener('click', e => { const b = e.target.closest('.lab'); if (b) openTier(b.closest('.tier')); });
+tiersEl.addEventListener('input', e => {
+  const colorInput = e.target.closest('.tier-color');
+  if (!colorInput) return;
+  const t = colorInput.closest('.tier');
+  setTier(t, t.dataset.name, colorInput.value);
+});
+tiersEl.addEventListener('click', e => {
+  const up = e.target.closest('.tier-up');
+  const down = e.target.closest('.tier-down');
+  if (!up && !down) return;
+  const t = (up || down).closest('.tier');
+  const target = up ? t.previousElementSibling : t.nextElementSibling;
+  if (!target) return;
+  if (up) tiersEl.insertBefore(t, target);
+  else tiersEl.insertBefore(target, t);
+  syncAllTierControls();
+  say(up ? 'Baris dinaikkan.' : 'Baris diturunkan.');
+});
 
 /* ---------- Seret & urutkan (mouse + sentuh) ---------- */
 let drag = null, ghost = null, last = {x:0,y:0}, raf = 0, moved = false;
@@ -406,7 +520,15 @@ function shrink(img, max){
   c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
   return c.toDataURL('image/webp', 0.85);
 }
-const readItem = it => ({src: shrink(it.querySelector('img'), 512), caption: it.dataset.cap || ''});
+const readItem = it => ({
+  src: shrink(it.querySelector('img'), 512),
+  caption: it.dataset.cap || '',
+  fit: 'cover',
+  position: it.dataset.position || '50% 50%',
+  zoom: Number(it.dataset.zoom) || 1,
+  panX: Number(it.dataset.panX) || 0,
+  panY: Number(it.dataset.panY) || 0
+});
 
 $('exportJson').addEventListener('click', () => {
   busy(true); say('Menyiapkan file project…');
@@ -434,7 +556,15 @@ $('importFile').addEventListener('change', async e => {
     const d = JSON.parse(await f.text());
     if (!d || d.app !== 'tier-list' || !Array.isArray(d.tiers) || !Array.isArray(d.pool)) throw new Error('format');
     const ok = x => x && typeof x.src === 'string' && /^data:image\//.test(x.src);
-    const build = x => makeItem(x.src, typeof x.caption === 'string' ? x.caption.slice(0, 80) : '');
+    const build = x => makeItem(
+      x.src,
+      typeof x.caption === 'string' ? x.caption.slice(0, 80) : '',
+      x.fit,
+      x.position,
+      x.zoom,
+      x.panX,
+      x.panY
+    );
     const newTiers = d.tiers.slice(0, 30).map(t => {
       const el = makeTier(String(t.name || '').slice(0, 40), /^#[0-9a-f]{6}$/i.test(t.color) ? t.color : '#cccccc');
       (Array.isArray(t.items) ? t.items : []).filter(ok).forEach(x => el.querySelector('.zone').append(build(x)));
@@ -442,6 +572,7 @@ $('importFile').addEventListener('change', async e => {
     });
     document.querySelectorAll('.item').forEach(removeItem);
     tiersEl.replaceChildren(...newTiers);
+    syncAllTierControls();
     d.pool.filter(ok).forEach(x => pool.append(build(x)));
     $('title').value = String(d.title || 'Tier List Saya').slice(0, 80);
     say('Project berhasil diimpor.');
@@ -459,11 +590,22 @@ function wrapText(ctx, text, maxW){
   if (cur) lines.push(cur);
   return lines;
 }
-function drawCover(ctx, img, x, y, w, h){
+function drawItem(ctx, img, x, y, w, h, fit, position, zoom, panX, panY){
   const iw = img.naturalWidth, ih = img.naturalHeight;
   if (!iw || !ih) return;
-  const s = Math.max(w/iw, h/ih), sw = w/s, sh = h/s;
-  ctx.drawImage(img, (iw-sw)/2, (ih-sh)/2, sw, sh, x, y, w, h);
+  const pos = (position || '50% 50%').split(/\s+/).map(v => parseFloat(v) / 100);
+  const px = Number.isFinite(pos[0]) ? pos[0] : .5;
+  const py = Number.isFinite(pos[1]) ? pos[1] : .5;
+  if (fit === 'cover'){
+    zoom = Math.max(1, Math.min(3, Number(zoom) || 1));
+    panX = Math.max(-50, Math.min(50, Number(panX) || 0));
+    panY = Math.max(-50, Math.min(50, Number(panY) || 0));
+    const s = Math.max(w/iw, h/ih) * zoom, sw = w/s, sh = h/s;
+    ctx.drawImage(img, (iw-sw)*(.5-panX/100), (ih-sh)*(.5-panY/100), sw, sh, x, y, w, h);
+  } else {
+    const s = Math.min(w/iw, h/ih), dw = iw*s, dh = ih*s;
+    ctx.drawImage(img, x + (w-dw)*px, y + (h-dh)*py, dw, dh);
+  }
 }
 $('exportPng').addEventListener('click', () => {
   busy(true); say('Menyiapkan gambar PNG…');
@@ -492,7 +634,7 @@ $('exportPng').addEventListener('click', () => {
         lines.forEach((ln, i) => ctx.fillText(ln, LW/2, y + h/2 - (lines.length-1)*lh/2 + i*lh, LW - 16));
         r.items.forEach((it, i) => {
           const x = LW + (i % PER) * CELL, yy = y + Math.floor(i / PER) * CELL;
-          drawCover(ctx, it.querySelector('img'), x, yy, CELL, CELL);
+          drawItem(ctx, it.querySelector('img'), x, yy, CELL, CELL, it.dataset.fit, it.dataset.position, it.dataset.zoom, it.dataset.panX, it.dataset.panY);
           const cap = it.dataset.cap;
           if (cap){
             ctx.fillStyle = 'rgba(0,0,0,.72)'; ctx.fillRect(x, yy + CELL - 34, CELL, 34);
