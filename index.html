@@ -1,0 +1,514 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Pembuat Tier List</title>
+<meta name="claude:search" content="Pembuat tier list mirip TierMaker. Unggah gambar dari perangkat, seret ke baris S, A, B, C, D, ganti nama dan warna baris, beri label gambar, simpan sebagai PNG atau ekspor dan impor project. Gambar hanya ada di browser dan tidak disimpan di server. Responsif untuk ponsel dan desktop, ada mode terang dan gelap.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#eceef2;--panel:#fff;--line:#c4c9d3;--ink:#15181e;--mute:#575e6b;--accent:#2f5bea;--on-accent:#fff;--cell:#e3e6ec;--err:#b3261e;
+  --s:88px;--lw:96px;
+  box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){--bg:#121419;--panel:#1b1e25;--line:#3a404c;--ink:#eceef2;--mute:#a0a7b4;--accent:#8fa9ff;--on-accent:#0d1020;--cell:#242831;--err:#ff8a80;color-scheme:dark}
+}
+:root[data-theme="dark"]{--bg:#121419;--panel:#1b1e25;--line:#3a404c;--ink:#eceef2;--mute:#a0a7b4;--accent:#8fa9ff;--on-accent:#0d1020;--cell:#242831;--err:#ff8a80;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Bricolage Grotesque",system-ui,-apple-system,"Segoe UI",sans-serif;line-height:1.4}
+a[href],button,select,summary,label[for],input[type=color],input[type=file]{cursor:pointer}
+:disabled{cursor:not-allowed}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+main,header,footer{max-width:980px;margin:0 auto;padding-left:14px;padding-right:14px}
+header{padding-top:20px}
+main{padding-bottom:12px}
+footer{padding-bottom:40px}
+h1{margin:0 0 10px;font-size:.95rem;font-weight:600;color:var(--mute)}
+h2{margin:18px 0 6px;font-size:1rem;font-weight:600;color:var(--mute)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.f{display:grid;gap:4px;margin:0 0 12px;font-weight:600;font-size:.9rem}
+.f.big{margin-bottom:14px;font-weight:400;color:var(--mute);font-size:.85rem}
+input[type=text],select{min-height:44px;width:100%;padding:0 10px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);font:inherit}
+input[type=color]{min-height:44px;width:100%;padding:2px;border:1px solid var(--line);border-radius:6px;background:var(--bg)}
+#title{font-size:clamp(1.5rem,5vw,2.3rem);font-weight:800;line-height:1.1;min-height:56px;background:transparent;border:0;border-bottom:2px dashed var(--line);border-radius:0;padding:4px 0}
+#title:focus{border-bottom-color:var(--accent)}
+.bar{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.btn{min-height:44px;min-width:44px;padding:0 14px;border:1px solid var(--line);border-radius:6px;background:var(--panel);color:var(--ink);font:600 .9rem inherit;font-family:inherit}
+.btn:hover:not(:disabled){border-color:var(--accent);background:var(--cell)}
+.btn:active:not(:disabled){transform:translateY(1px)}
+.btn:disabled{opacity:.5}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.btn.primary:hover:not(:disabled){background:var(--accent);filter:brightness(1.1)}
+.btn.danger{color:var(--err);border-color:var(--err)}
+.status{min-height:1.5em;margin:0 0 8px;font-size:.9rem;color:var(--mute)}
+.status.err{color:var(--err);font-weight:600}
+#tiers{border:2px solid var(--line);border-radius:4px;overflow:hidden;background:var(--panel)}
+.tier{display:grid;grid-template-columns:var(--lw) 1fr;min-height:var(--s);border-bottom:2px solid var(--line)}
+.tier:last-child{border-bottom:0}
+.lab{display:flex;align-items:center;justify-content:center;min-height:var(--s);padding:6px;border:0;border-radius:0;font:800 1.5rem/1.1 inherit;font-family:inherit;text-align:center;word-break:break-word}
+.lab:hover{filter:brightness(.93)}
+.lab:active{filter:brightness(.85)}
+.lab:focus-visible,.item:focus-visible{outline:3px solid var(--accent);outline-offset:-3px;box-shadow:inset 0 0 0 6px #fff}
+.zone{display:flex;flex-wrap:wrap;align-content:flex-start;min-height:var(--s);background:var(--cell);transition:background .12s}
+.zone.over{background:color-mix(in srgb,var(--accent) 24%,var(--cell))}
+.tier .zone:empty::before{content:"Seret gambar ke sini";align-self:center;padding:0 14px;color:var(--mute);font-size:.85rem}
+#pool{min-height:calc(var(--s) + 8px);padding:4px;gap:4px;border:2px dashed var(--line);border-radius:4px;background:var(--panel)}
+#pool:empty::before{content:attr(data-empty);align-self:center;padding:22px 12px;color:var(--mute);font-size:.95rem}
+.item{position:relative;display:block;width:var(--s);height:var(--s);flex:none;padding:0;border:0;border-radius:0;background:#000;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
+.item img{display:block;width:100%;height:100%;object-fit:cover;pointer-events:none;aspect-ratio:1}
+.item:hover{outline:2px solid var(--accent);outline-offset:-2px}
+.item:active{filter:brightness(.85)}
+.item.dragging{opacity:.25}
+.item.broken{background:#5a1f1f}
+.item.broken img{visibility:hidden}
+.item.broken::after{content:"Gagal dimuat";position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:4px;color:#fff;font-size:.75rem;font-weight:600;text-align:center}
+.cap{position:absolute;left:0;right:0;bottom:0;max-height:60%;padding:10px 3px 2px;overflow:hidden;font:600 .68rem/1.15 inherit;font-family:inherit;color:#fff;text-align:center;background:linear-gradient(transparent,rgba(0,0,0,.85));word-break:break-word;pointer-events:none}
+.cap:empty{display:none}
+.ghost{position:fixed;z-index:99;pointer-events:none;opacity:.95;transform:scale(1.06);box-shadow:0 10px 28px rgba(0,0,0,.45)}
+body.dragging,body.dragging *{cursor:grabbing!important}
+dialog{width:min(92vw,400px);padding:20px;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--ink);box-shadow:0 12px 32px rgba(0,0,0,.35)}
+dialog::backdrop{background:rgba(0,0,0,.55)}
+dialog h2{margin:0 0 14px;color:var(--ink);font-size:1.15rem;font-weight:800}
+.prev{display:block;width:96px;height:96px;margin:0 0 14px;object-fit:cover;background:#000}
+.acts{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;margin-top:6px}
+.acts .danger{margin-right:auto}
+.pair{display:flex;gap:8px;margin-bottom:12px}
+.pair .btn{flex:1}
+.hint{margin:0;color:var(--mute);font-size:.85rem;max-width:70ch}
+@media (max-width:620px){
+  :root{--s:68px;--lw:58px}
+  .lab{font-size:1.05rem;padding:3px}
+  .cap{font-size:.6rem}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Pembuat Tier List</h1>
+  <label class="f big" for="title">Judul tier list
+    <input id="title" type="text" value="Tier List Saya" maxlength="80">
+  </label>
+  <div class="bar">
+    <button id="pick" class="btn primary" type="button">Tambah gambar</button>
+    <button id="addTier" class="btn" type="button">Tambah baris</button>
+    <button id="reset" class="btn" type="button">Kembalikan semua gambar</button>
+    <button id="clear" class="btn" type="button">Hapus semua gambar</button>
+    <button id="exportPng" class="btn" type="button" data-dl hidden>Simpan PNG</button>
+    <button id="exportJson" class="btn" type="button" data-dl hidden>Ekspor project</button>
+    <button id="importBtn" class="btn" type="button">Impor project</button>
+    <button id="theme" class="btn" type="button">Mode gelap</button>
+  </div>
+  <input id="file" type="file" accept="image/*" multiple hidden aria-label="Pilih gambar">
+  <input id="importFile" type="file" accept=".json,application/json" hidden aria-label="Pilih file project">
+</header>
+
+<main>
+  <p id="status" class="status" role="status"></p>
+  <h2 class="sr">Tier list</h2>
+  <div id="tiers"></div>
+  <h2>Belum diurutkan</h2>
+  <div id="pool" class="zone" data-empty="Pilih “Tambah gambar” atau seret file gambar ke halaman ini."></div>
+</main>
+
+<footer>
+  <p class="hint">Seret gambar ke baris mana pun untuk mengurutkan. Ketuk gambar untuk memberi label, memindahkan lewat daftar, atau menghapus. Ketuk nama baris untuk mengganti nama, warna, atau urutannya. Gambar hanya ada di browser ini dan hilang saat halaman ditutup, kecuali Anda menyimpannya lewat Ekspor project.</p>
+</footer>
+
+<dialog id="itemDlg" aria-labelledby="itemH">
+  <form method="dialog" id="itemForm">
+    <h2 id="itemH">Pengaturan gambar</h2>
+    <img id="itemPrev" class="prev" alt="" width="96" height="96">
+    <label class="f">Label gambar<input id="itemCap" type="text" maxlength="80" autocomplete="off"></label>
+    <label class="f">Pindahkan ke<select id="itemMove"></select></label>
+    <div class="acts">
+      <button type="button" id="itemDel" class="btn danger">Hapus gambar</button>
+      <button type="button" id="itemCancel" class="btn">Batal</button>
+      <button value="ok" class="btn primary">Simpan</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="tierDlg" aria-labelledby="tierH">
+  <form method="dialog" id="tierForm">
+    <h2 id="tierH">Pengaturan baris</h2>
+    <label class="f">Nama baris<input id="tierName" type="text" maxlength="40" autocomplete="off"></label>
+    <label class="f">Warna baris<input id="tierColor" type="color"></label>
+    <div class="pair">
+      <button type="button" id="tierUp" class="btn">Naikkan baris</button>
+      <button type="button" id="tierDown" class="btn">Turunkan baris</button>
+    </div>
+    <div class="acts">
+      <button type="button" id="tierDel" class="btn danger">Hapus baris</button>
+      <button type="button" id="tierCancel" class="btn">Batal</button>
+      <button value="ok" class="btn primary">Simpan</button>
+    </div>
+  </form>
+</dialog>
+
+<script>
+const $ = id => document.getElementById(id);
+const tiersEl = $('tiers'), pool = $('pool'), statusEl = $('status');
+const DEFAULTS = [['S','#ff7f7f'],['A','#ffbf7f'],['B','#ffdf7f'],['C','#f2f27a'],['D','#bfff7f']];
+
+/* ---------- Util ---------- */
+let statusTimer;
+function say(msg, err){
+  statusEl.textContent = msg;
+  statusEl.classList.toggle('err', !!err);
+  clearTimeout(statusTimer);
+  statusTimer = setTimeout(() => { statusEl.textContent = ''; statusEl.classList.remove('err'); }, 7000);
+}
+function textOn(hex){
+  const n = parseInt(hex.slice(1), 16), f = v => { v /= 255; return v <= .03928 ? v/12.92 : Math.pow((v+.055)/1.055, 2.4); };
+  const L = .2126*f(n >> 16) + .7152*f((n >> 8) & 255) + .0722*f(n & 255);
+  return L > .179 ? '#16181d' : '#ffffff';
+}
+function hslToHex(h, s, l){
+  s /= 100; l /= 100;
+  const k = n => (n + h/30) % 12, a = s * Math.min(l, 1-l);
+  const f = n => Math.round(255 * (l - a * Math.max(-1, Math.min(k(n)-3, Math.min(9-k(n), 1)))));
+  return '#' + [f(0), f(8), f(4)].map(v => v.toString(16).padStart(2,'0')).join('');
+}
+const slug = () => $('title').value.trim().toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'') || 'tier-list';
+
+/* ---------- Baris & gambar ---------- */
+function setTier(t, name, color){
+  const b = t.querySelector('.lab');
+  t.dataset.name = name; t.dataset.color = color;
+  b.textContent = name || '(kosong)';
+  b.style.background = color; b.style.color = textOn(color);
+  b.setAttribute('aria-label', 'Pengaturan baris ' + (name || 'tanpa nama'));
+}
+function makeTier(name, color){
+  const t = document.createElement('div');
+  t.className = 'tier';
+  t.innerHTML = '<button type="button" class="lab"></button><div class="zone"></div>';
+  setTier(t, name, color);
+  return t;
+}
+function setCap(it, c){
+  it.querySelector('.cap').textContent = c;
+  it.dataset.cap = c;
+  it.setAttribute('aria-label', c ? 'Gambar ' + c + ', buka pengaturan' : 'Gambar tanpa label, buka pengaturan');
+}
+function makeItem(src, caption){
+  const it = document.createElement('button');
+  it.type = 'button'; it.className = 'item';
+  it.innerHTML = '<img alt="" width="88" height="88" draggable="false"><span class="cap"></span>';
+  it.querySelector('img').addEventListener('error', () => it.classList.add('broken'));
+  it.querySelector('img').src = src;
+  setCap(it, caption || '');
+  return it;
+}
+function removeItem(it){
+  const src = it.querySelector('img').src;
+  if (src.startsWith('blob:')) URL.revokeObjectURL(src);
+  it.remove();
+}
+function addFiles(files){
+  let skipped = 0, added = 0;
+  for (const f of files){
+    if (!f.type.startsWith('image/')) { skipped++; continue; }
+    pool.append(makeItem(URL.createObjectURL(f), '')); added++;
+  }
+  if (skipped) say(skipped + ' file dilewati karena bukan gambar.', true);
+  else if (added) say(added + ' gambar ditambahkan ke daftar belum diurutkan.');
+}
+
+/* ---------- Tombol utama ---------- */
+$('pick').addEventListener('click', () => $('file').click());
+$('file').addEventListener('change', e => { addFiles(e.target.files); e.target.value = ''; });
+$('addTier').addEventListener('click', () => {
+  const t = makeTier('Baru', hslToHex(Math.floor(Math.random()*360), 85, 72));
+  tiersEl.append(t);
+  openTier(t);
+});
+$('reset').addEventListener('click', () => {
+  tiersEl.querySelectorAll('.item').forEach(i => pool.append(i));
+  say('Semua gambar kembali ke daftar belum diurutkan.');
+});
+$('clear').addEventListener('click', () => {
+  const all = document.querySelectorAll('.item'), b = $('clear');
+  if (!all.length) { say('Belum ada gambar untuk dihapus.'); return; }
+  if (b.dataset.sure){
+    all.forEach(removeItem);
+    delete b.dataset.sure; b.textContent = 'Hapus semua gambar';
+    say('Semua gambar dihapus.');
+  } else {
+    b.dataset.sure = '1'; b.textContent = 'Yakin? Klik lagi untuk menghapus';
+    setTimeout(() => { delete b.dataset.sure; b.textContent = 'Hapus semua gambar'; }, 3500);
+  }
+});
+
+/* ---------- Tema ---------- */
+const root = document.documentElement, themeBtn = $('theme');
+const isDark = () => root.dataset.theme ? root.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+function paintTheme(){ themeBtn.textContent = 'Mode gelap: ' + (isDark() ? 'nyala' : 'mati'); }
+try { const s = localStorage.getItem('tl-theme'); if (s === 'dark' || s === 'light') root.dataset.theme = s; } catch(_) {}
+themeBtn.addEventListener('click', () => {
+  root.dataset.theme = isDark() ? 'light' : 'dark';
+  try { localStorage.setItem('tl-theme', root.dataset.theme); } catch(_) {}
+  paintTheme();
+});
+paintTheme();
+
+/* ---------- Dialog gambar ---------- */
+const itemDlg = $('itemDlg'), tierDlg = $('tierDlg');
+let curItem = null, curTier = null, zones = [];
+function openItem(it){
+  curItem = it;
+  $('itemPrev').src = it.querySelector('img').src;
+  $('itemCap').value = it.dataset.cap || '';
+  const sel = $('itemMove'); sel.replaceChildren();
+  zones = [...tiersEl.children].map(t => [t.querySelector('.zone'), 'Baris ' + (t.dataset.name || '(kosong)')]);
+  zones.push([pool, 'Belum diurutkan']);
+  zones.forEach(([z, label], i) => {
+    const o = document.createElement('option');
+    o.value = i; o.textContent = label; o.selected = z === it.parentElement;
+    sel.append(o);
+  });
+  itemDlg.returnValue = '';
+  itemDlg.showModal();
+  $('itemCap').focus();
+}
+itemDlg.addEventListener('close', () => {
+  if (itemDlg.returnValue !== 'ok' || !curItem) return;
+  setCap(curItem, $('itemCap').value.trim());
+  const z = zones[+$('itemMove').value][0];
+  if (z && z !== curItem.parentElement) z.append(curItem);
+});
+$('itemCancel').addEventListener('click', () => itemDlg.close('cancel'));
+$('itemDel').addEventListener('click', () => { if (curItem) removeItem(curItem); curItem = null; itemDlg.close('del'); say('Gambar dihapus.'); });
+
+/* ---------- Dialog baris ---------- */
+function syncTierMove(){
+  $('tierUp').disabled = !curTier.previousElementSibling;
+  $('tierDown').disabled = !curTier.nextElementSibling;
+}
+function openTier(t){
+  curTier = t;
+  $('tierName').value = t.dataset.name; $('tierColor').value = t.dataset.color;
+  syncTierMove();
+  tierDlg.returnValue = '';
+  tierDlg.showModal();
+  $('tierName').focus(); $('tierName').select();
+}
+tierDlg.addEventListener('close', () => {
+  if (tierDlg.returnValue !== 'ok' || !curTier) return;
+  setTier(curTier, $('tierName').value.trim().slice(0, 40), $('tierColor').value);
+});
+$('tierCancel').addEventListener('click', () => tierDlg.close('cancel'));
+$('tierUp').addEventListener('click', () => { const p = curTier.previousElementSibling; if (p) tiersEl.insertBefore(curTier, p); syncTierMove(); });
+$('tierDown').addEventListener('click', () => { const n = curTier.nextElementSibling; if (n) tiersEl.insertBefore(n, curTier); syncTierMove(); });
+$('tierDel').addEventListener('click', () => {
+  curTier.querySelectorAll('.item').forEach(i => pool.append(i));
+  curTier.remove(); curTier = null;
+  tierDlg.close('del');
+  say('Baris dihapus. Gambarnya kembali ke daftar belum diurutkan.');
+});
+tiersEl.addEventListener('click', e => { const b = e.target.closest('.lab'); if (b) openTier(b.closest('.tier')); });
+
+/* ---------- Seret & urutkan (mouse + sentuh) ---------- */
+let drag = null, ghost = null, last = {x:0,y:0}, raf = 0, moved = false;
+
+document.addEventListener('pointerdown', e => {
+  if (e.button > 0) return;
+  const it = e.target.closest('.item');
+  if (it) drag = {it, x:e.clientX, y:e.clientY, id:e.pointerId, on:false};
+});
+document.addEventListener('pointermove', e => {
+  if (!drag || e.pointerId !== drag.id) return;
+  last = {x:e.clientX, y:e.clientY};
+  if (!drag.on){
+    if (Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 6) return;
+    drag.on = true;
+    const r = drag.it.getBoundingClientRect();
+    ghost = drag.it.cloneNode(true);
+    ghost.classList.add('ghost'); ghost.tabIndex = -1; ghost.setAttribute('aria-hidden', 'true');
+    ghost.style.width = r.width + 'px'; ghost.style.height = r.height + 'px';
+    document.body.append(ghost);
+    document.body.classList.add('dragging');
+    drag.it.classList.add('dragging');
+    try { root.setPointerCapture(e.pointerId); } catch(_) {}
+    raf = requestAnimationFrame(autoScroll);
+  }
+  e.preventDefault();
+  const half = ghost.offsetWidth / 2;
+  ghost.style.left = (e.clientX - half) + 'px';
+  ghost.style.top = (e.clientY - half) + 'px';
+  const el = document.elementFromPoint(e.clientX, e.clientY);
+  const zone = el && el.closest('.zone');
+  document.querySelectorAll('.zone.over').forEach(z => z.classList.remove('over'));
+  if (zone){
+    zone.classList.add('over');
+    const before = [...zone.querySelectorAll(':scope > .item')].find(o => {
+      if (o === drag.it) return false;
+      const r = o.getBoundingClientRect();
+      return e.clientY < r.top || (e.clientY < r.bottom && e.clientX < r.left + r.width/2);
+    });
+    if (before) { if (drag.it.nextElementSibling !== before) zone.insertBefore(drag.it, before); }
+    else if (zone.lastElementChild !== drag.it) zone.append(drag.it);
+  }
+}, {passive:false});
+function endDrag(){
+  if (!drag) return;
+  cancelAnimationFrame(raf);
+  if (drag.on){ moved = true; setTimeout(() => { moved = false; }, 0); }
+  if (ghost) ghost.remove();
+  document.body.classList.remove('dragging');
+  drag.it.classList.remove('dragging');
+  document.querySelectorAll('.zone.over').forEach(z => z.classList.remove('over'));
+  ghost = null; drag = null;
+}
+document.addEventListener('pointerup', endDrag);
+document.addEventListener('pointercancel', endDrag);
+function autoScroll(){
+  if (!drag || !drag.on) return;
+  if (last.y < 70) scrollBy(0, -14); else if (last.y > innerHeight - 70) scrollBy(0, 14);
+  raf = requestAnimationFrame(autoScroll);
+}
+document.addEventListener('click', e => {
+  const it = e.target.closest('.item');
+  if (it && !moved) openItem(it);
+});
+
+/* seret file dari komputer ke halaman */
+window.addEventListener('dragover', e => { if (e.dataTransfer && [...e.dataTransfer.types].includes('Files')) e.preventDefault(); });
+window.addEventListener('drop', e => {
+  if (e.dataTransfer && e.dataTransfer.files.length){ e.preventDefault(); addFiles(e.dataTransfer.files); }
+});
+
+/* ---------- Ekspor & impor ---------- */
+let dl = null;
+(async () => {
+  try { dl = await (window.claude && window.claude.use('downloads')); } catch(_) {}
+  if (dl) document.querySelectorAll('[data-dl]').forEach(b => { b.hidden = false; });
+})();
+function busy(on){ document.querySelectorAll('[data-dl]').forEach(b => { b.disabled = on; }); }
+async function saveFile(filename, data){
+  try { await dl.save({filename, data}); say('Tersimpan: ' + filename); }
+  catch(err){
+    if (err && err.code === 'declined') say('Penyimpanan dibatalkan.');
+    else say('Gagal menyimpan' + (err && err.message ? ': ' + err.message : '.'), true);
+  } finally { busy(false); }
+}
+function shrink(img, max){
+  const w = img.naturalWidth || 1, h = img.naturalHeight || 1, k = Math.min(1, max / Math.max(w, h));
+  const c = document.createElement('canvas');
+  c.width = Math.max(1, Math.round(w*k)); c.height = Math.max(1, Math.round(h*k));
+  c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+  return c.toDataURL('image/webp', 0.85);
+}
+const readItem = it => ({src: shrink(it.querySelector('img'), 512), caption: it.dataset.cap || ''});
+
+$('exportJson').addEventListener('click', () => {
+  busy(true); say('Menyiapkan file project…');
+  setTimeout(() => {
+    try {
+      const data = {
+        app: 'tier-list', v: 1, title: $('title').value,
+        tiers: [...tiersEl.querySelectorAll('.tier')].map(t => ({
+          name: t.dataset.name, color: t.dataset.color,
+          items: [...t.querySelectorAll('.item')].map(readItem)
+        })),
+        pool: [...pool.querySelectorAll(':scope > .item')].map(readItem)
+      };
+      saveFile(slug() + '.tierlist.json', JSON.stringify(data));
+    } catch(_) { busy(false); say('Gagal menyiapkan project.', true); }
+  }, 30);
+});
+
+$('importBtn').addEventListener('click', () => $('importFile').click());
+$('importFile').addEventListener('change', async e => {
+  const f = e.target.files[0]; e.target.value = '';
+  if (!f) return;
+  say('Membaca project…');
+  try {
+    const d = JSON.parse(await f.text());
+    if (!d || d.app !== 'tier-list' || !Array.isArray(d.tiers) || !Array.isArray(d.pool)) throw new Error('format');
+    const ok = x => x && typeof x.src === 'string' && /^data:image\//.test(x.src);
+    const build = x => makeItem(x.src, typeof x.caption === 'string' ? x.caption.slice(0, 80) : '');
+    const newTiers = d.tiers.slice(0, 30).map(t => {
+      const el = makeTier(String(t.name || '').slice(0, 40), /^#[0-9a-f]{6}$/i.test(t.color) ? t.color : '#cccccc');
+      (Array.isArray(t.items) ? t.items : []).filter(ok).forEach(x => el.querySelector('.zone').append(build(x)));
+      return el;
+    });
+    document.querySelectorAll('.item').forEach(removeItem);
+    tiersEl.replaceChildren(...newTiers);
+    d.pool.filter(ok).forEach(x => pool.append(build(x)));
+    $('title').value = String(d.title || 'Tier List Saya').slice(0, 80);
+    say('Project berhasil diimpor.');
+  } catch(_) {
+    say('Berkas tidak valid. Pilih file .json hasil ekspor dari halaman ini.', true);
+  }
+});
+
+function wrapText(ctx, text, maxW){
+  const lines = []; let cur = '';
+  for (const w of text.split(/\s+/).filter(Boolean)){
+    const t = cur ? cur + ' ' + w : w;
+    if (!cur || ctx.measureText(t).width <= maxW) cur = t; else { lines.push(cur); cur = w; }
+  }
+  if (cur) lines.push(cur);
+  return lines;
+}
+function drawCover(ctx, img, x, y, w, h){
+  const iw = img.naturalWidth, ih = img.naturalHeight;
+  if (!iw || !ih) return;
+  const s = Math.max(w/iw, h/ih), sw = w/s, sh = h/s;
+  ctx.drawImage(img, (iw-sw)/2, (ih-sh)/2, sw, sh, x, y, w, h);
+}
+$('exportPng').addEventListener('click', () => {
+  busy(true); say('Menyiapkan gambar PNG…');
+  setTimeout(() => {
+    try {
+      const CELL = 130, LW = 170, PER = 8, TH = 90, W = LW + CELL*PER;
+      const font = '"Bricolage Grotesque", system-ui, sans-serif';
+      const rows = [...tiersEl.querySelectorAll('.tier')].map(t => ({
+        name: t.dataset.name, color: t.dataset.color, items: [...t.querySelectorAll('.item')]
+      }));
+      const hs = rows.map(r => Math.max(1, Math.ceil(r.items.length / PER)) * CELL);
+      const c = document.createElement('canvas');
+      c.width = W; c.height = TH + hs.reduce((a, b) => a + b, 0);
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#1b1e25'; ctx.fillRect(0, 0, W, c.height);
+      ctx.fillStyle = '#eceef2'; ctx.font = '800 44px ' + font;
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText($('title').value, W/2, TH/2, W - 40);
+      let y = TH;
+      rows.forEach((r, ri) => {
+        const h = hs[ri];
+        ctx.fillStyle = '#242831'; ctx.fillRect(LW, y, W - LW, h);
+        ctx.fillStyle = r.color; ctx.fillRect(0, y, LW, h);
+        ctx.fillStyle = textOn(r.color); ctx.font = '800 30px ' + font;
+        const lines = wrapText(ctx, r.name, LW - 24), lh = 34;
+        lines.forEach((ln, i) => ctx.fillText(ln, LW/2, y + h/2 - (lines.length-1)*lh/2 + i*lh, LW - 16));
+        r.items.forEach((it, i) => {
+          const x = LW + (i % PER) * CELL, yy = y + Math.floor(i / PER) * CELL;
+          drawCover(ctx, it.querySelector('img'), x, yy, CELL, CELL);
+          const cap = it.dataset.cap;
+          if (cap){
+            ctx.fillStyle = 'rgba(0,0,0,.72)'; ctx.fillRect(x, yy + CELL - 34, CELL, 34);
+            ctx.fillStyle = '#fff'; ctx.font = '700 15px ' + font;
+            ctx.fillText(cap, x + CELL/2, yy + CELL - 17, CELL - 10);
+          }
+        });
+        ctx.fillStyle = '#3a404c'; ctx.fillRect(0, y + h - 2, W, 2);
+        y += h;
+      });
+      c.toBlob(b => { if (b) saveFile(slug() + '.png', b); else { busy(false); say('Gagal membuat gambar.', true); } }, 'image/png');
+    } catch(_) { busy(false); say('Gagal membuat gambar.', true); }
+  }, 30);
+});
+
+DEFAULTS.forEach(([n, c]) => tiersEl.append(makeTier(n, c)));
+</script>
+</body>
+</html>
